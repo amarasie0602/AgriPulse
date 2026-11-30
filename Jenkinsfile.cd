@@ -1,0 +1,27 @@
+pipeline {
+    agent { label 'rootless-docker' }
+    options { disableConcurrentBuilds() }
+
+    stages {
+        stage('Get AgriPulse from GitHub') {
+            steps { checkout scm }
+        }
+
+        stage('Terraform - create VM') {
+            environment {
+                ARM_CLIENT_ID       = credentials('azure-client-id')
+                ARM_CLIENT_SECRET   = credentials('azure-client-secret')
+                ARM_TENANT_ID       = credentials('azure-tenant-id')
+                ARM_SUBSCRIPTION_ID = credentials('azure-subscription-id')
+            }
+            steps {
+                sh '''
+                  cd terraform
+                  terraform init -input=false
+                  terraform apply -auto-approve -input=false
+                  terraform output -raw public_ip
+                '''
+            }
+        }
+    }
+}
