@@ -26,7 +26,7 @@ export const authService = {
   async register(input: RegisterInput): Promise<{ id: string }> {
     const email = input.email.toLowerCase();
 
-    const existing = await UserModel.findOne({ email }).lean();
+    const existing = await UserModel.findOne({ email: { $eq: email } }).lean();
     if (existing) {
       throw new ConflictError('An account with this email already exists.');
     }
@@ -44,7 +44,7 @@ export const authService = {
 
   async login(input: LoginInput): Promise<LoginResult> {
     const email = input.email.toLowerCase();
-    const user = await UserModel.findOne({ email }).select('+passwordHash');
+    const user = await UserModel.findOne({ email: { $eq: email } }).select('+passwordHash');
 
     // Same error for "no such user", "Google-only account" and "wrong password"
     // so the API never reveals which emails are registered or how they signed up.
@@ -85,7 +85,7 @@ export const authService = {
     }
 
     const email = payload.email.toLowerCase();
-    let user = await UserModel.findOne({ email });
+    let user = await UserModel.findOne({ email: { $eq: email } });
 
     if (!user) {
       user = await UserModel.create({

@@ -25,13 +25,13 @@ function toDto(entry: ResourceEntryDoc): ResourceEntryDto {
 
 async function validateParents(userId: string, farmId: string | null, cropId: string | null) {
   if (cropId && !farmId) throw new HttpError(400, 'Select a farm before assigning a crop.');
-  if (farmId && !await FarmModel.exists({ _id: farmId, userId })) throw new NotFoundError('Select a farm from your own directory.');
-  if (cropId && !await CropModel.exists({ _id: cropId, farmId, userId })) throw new NotFoundError('Select a crop belonging to this farm and your account.');
+  if (farmId && !await FarmModel.exists({ _id: { $eq: farmId }, userId: { $eq: userId } })) throw new NotFoundError('Select a farm from your own directory.');
+  if (cropId && !await CropModel.exists({ _id: { $eq: cropId }, farmId: { $eq: farmId }, userId: { $eq: userId } })) throw new NotFoundError('Select a crop belonging to this farm and your account.');
 }
 
 export const resourcesService = {
   async update(userId: string, entryId: string, input: CreateResourceEntryInput): Promise<ResourceEntryDto> {
-    const entry = Types.ObjectId.isValid(entryId) ? await ResourceEntryModel.findOne({ _id: entryId, userId }) : null;
+    const entry = Types.ObjectId.isValid(entryId) ? await ResourceEntryModel.findOne({ _id: { $eq: entryId }, userId: { $eq: userId } }) : null;
     if (!entry) throw new NotFoundError('This entry no longer exists.');
     const farmId = input.farmId === undefined ? (entry.farmId ? String(entry.farmId) : null) : input.farmId;
     const cropId = input.cropId === undefined ? (entry.cropId ? String(entry.cropId) : null) : input.cropId;
@@ -55,7 +55,7 @@ export const resourcesService = {
   },
 
   async list(userId: string): Promise<ResourceEntryDto[]> {
-    const entries = await ResourceEntryModel.find({ userId }).sort({ date: -1 }).limit(LIST_LIMIT);
+    const entries = await ResourceEntryModel.find({ userId: { $eq: userId } }).sort({ date: -1 }).limit(LIST_LIMIT);
     return entries.map(toDto);
   },
 
