@@ -1,4 +1,5 @@
 import type { ResourceEntry, ResourceType } from '@/types'
+import { RESOURCE_TYPE_COLORS } from './resourceColors'
 
 /**
  * Illustrative default emission factors — general estimates for guidance
@@ -27,6 +28,14 @@ export const EMISSION_FACTORS: EmissionFactor[] = [
 ]
 
 export const CARBON_EXCLUDED_TYPES: ResourceType[] = ['WATER', 'OTHER']
+
+/** Carbon-relevant subset of RESOURCE_TYPE_COLORS, kept for callers that only deal with the four counted types. */
+export const CARBON_TYPE_COLORS: Record<'FUEL' | 'ENERGY' | 'FERTILIZER' | 'PESTICIDE', string> = {
+  FUEL: RESOURCE_TYPE_COLORS.FUEL,
+  ENERGY: RESOURCE_TYPE_COLORS.ENERGY,
+  FERTILIZER: RESOURCE_TYPE_COLORS.FERTILIZER,
+  PESTICIDE: RESOURCE_TYPE_COLORS.PESTICIDE,
+}
 
 export interface CarbonBreakdownRow {
   type: ResourceType
