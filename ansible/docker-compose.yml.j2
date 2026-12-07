@@ -1,0 +1,31 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  backend:
+    image: {{ dockerhub_user }}/agripulse-backend:cloud
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/agripulse
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: 1d
+      FRONTEND_URL: http://{{ app_host }}:5174
+      PORT: "3000"
+    ports:
+      - "3000:3000"
+
+  frontend:
+    image: {{ dockerhub_user }}/agripulse-frontend:cloud
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5174:80"
+
+volumes:
+  mongo-data:
