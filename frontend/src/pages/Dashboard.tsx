@@ -15,7 +15,9 @@ import { monthlyResourceTrends } from '@/utils/analytics'
 import { estimateCarbon, formatCo2e } from '@/utils/carbon'
 import { RESOURCE_TYPE_LABELS } from '@/types'
 import { useState } from 'react'
+
 const number=new Intl.NumberFormat(undefined,{maximumFractionDigits:2})
+
 export default function Dashboard() {
   useDocumentTitle('Dashboard')
   const {user}=useAuth(),{theme}=useTheme(),directory=useFarmDirectory()
