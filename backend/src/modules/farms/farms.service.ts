@@ -1,4 +1,4 @@
-import { Types } from 'mongoose';
+﻿import { Types } from 'mongoose';
 import { HttpError, NotFoundError } from '../../common/errors/http-error';
 import { FarmModel, type FarmDoc } from './farm.model';
 import type { CreateFarmInput, UpdateFarmInput } from './farms.validation';
@@ -24,12 +24,12 @@ function toDto(farm: FarmDoc) {
 
 export const farmsService = {
   async list(userId: string) {
-    const farms = await FarmModel.find({ userId: { $eq: userId } }).sort({ createdAt: -1 });
+    const farms = await FarmModel.find({ userId }).sort({ createdAt: -1 });
     return farms.map(toDto);
   },
   async get(userId: string, id: string) {
     validateId(id);
-    const farm = await FarmModel.findOne({ _id: { $eq: id }, userId: { $eq: userId } });
+    const farm = await FarmModel.findOne({ _id: id, userId });
     if (!farm) throw new NotFoundError('This farm was not found.');
     return toDto(farm);
   },
@@ -38,17 +38,17 @@ export const farmsService = {
   },
   async update(userId: string, id: string, input: UpdateFarmInput) {
     validateId(id);
-    const farm = await FarmModel.findOneAndUpdate({ _id: { $eq: id }, userId: { $eq: userId } }, { $set: input }, { returnDocument: 'after', runValidators: true });
+    const farm = await FarmModel.findOneAndUpdate({ _id: id, userId }, { $set: input }, { returnDocument: 'after', runValidators: true });
     if (!farm) throw new NotFoundError('This farm was not found.');
     return toDto(farm);
   },
   async remove(userId: string, id: string) {
     validateId(id);
-    if (await CropModel.exists({ farmId: { $eq: id }, userId: { $eq: userId } })) {
+    if (await CropModel.exists({ farmId: id, userId })) {
       throw new HttpError(409, 'Move or delete this farm’s crop records before deleting the farm.');
     }
-    if (await ResourceEntryModel.exists({ farmId: { $eq: id }, userId: { $eq: userId } })) throw new HttpError(409, 'Reassign or delete this farm’s resource records before deleting the farm.');
-    const farm = await FarmModel.findOneAndDelete({ _id: { $eq: id }, userId: { $eq: userId } });
+    if (await ResourceEntryModel.exists({ farmId: id, userId })) throw new HttpError(409, 'Reassign or delete this farm’s resource records before deleting the farm.');
+    const farm = await FarmModel.findOneAndDelete({ _id: id, userId });
     if (!farm) throw new NotFoundError('This farm was not found.');
   },
 };

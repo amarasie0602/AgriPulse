@@ -64,7 +64,7 @@ export function LoginForm() {
     <div className="rounded-[2rem] border border-white/12 bg-forest-900/55 p-5 shadow-glass backdrop-blur-2xl sm:p-6">
       <div className="mb-3.5">
         <h1 className="font-display text-[1.6rem] leading-tight font-medium tracking-tight text-bone-50">
-          Welcome back, farmer!
+          Welcome back
         </h1>
         <p className="mt-1 text-[0.9rem] text-moss-200/85">Sign in to your AgriPulse account</p>
       </div>
