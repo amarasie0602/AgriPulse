@@ -1,0 +1,67 @@
+pipeline {
+    agent { label 'rootless-docker' }
+    options { disableConcurrentBuilds() }
+
+    environment {
+        ARM_CLIENT_ID       = credentials('azure-client-id')
+        ARM_CLIENT_SECRET   = credentials('azure-client-secret')
+        ARM_TENANT_ID       = credentials('azure-tenant-id')
+        ARM_SUBSCRIPTION_ID = credentials('azure-subscription-id')
+        DOCKER_HUB          = credentials('docker-hub-creds')
+    }
+
+    stages {
+        stage('Get AgriPulse from GitHub') {
+            steps { checkout scm }
+        }
+
+        stage('Terraform - create VM') {
+            steps {
+                sh '''
+                  cd terraform
+                  terraform init -input=false
+                  terraform apply -auto-approve -input=false
+                  terraform output -raw public_ip > ../vm_ip.txt
+                  terraform output -raw fqdn > ../vm_fqdn.txt
+                  terraform output -raw private_key > ../vm_key.pem
+                  chmod 600 ../vm_key.pem
+                '''
+            }
+        }
+
+        stage('Build images') {
+            steps {
+                sh '''
+                  FQDN=$(cat vm_fqdn.txt)
+                  docker build -t ama62/agripulse-backend:cloud ./backend
+                  docker build -t ama62/agripulse-frontend:cloud \
+                    --build-arg VITE_API_URL=http://$FQDN:3000 ./frontend
+                '''
+            }
+        }
+
+        stage('Push images to Docker Hub') {
+            steps {
+                sh 'echo ${DOCKER_HUB_PSW} | docker login -u ${DOCKER_HUB_USR} --password-stdin'
+                sh 'docker push ama62/agripulse-backend:cloud'
+                sh 'docker push ama62/agripulse-frontend:cloud'
+            }
+        }
+
+        stage('Ansible - deploy to VM') {
+            steps {
+                sh '''
+                  export ANSIBLE_HOST_KEY_CHECKING=False
+                  ansible-playbook -i "$(cat vm_ip.txt)," -u azureuser \
+                    --private-key vm_key.pem \
+                    -e dockerhub_user=ama62 -e app_host=$(cat vm_fqdn.txt) \
+                    ansible/deploy.yml
+                '''
+            }
+        }
+    }
+
+    post {
+        always { sh 'docker logout' }
+    }
+}

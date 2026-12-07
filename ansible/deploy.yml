@@ -1,0 +1,44 @@
+- name: Deploy AgriPulse to the Azure VM
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Wait for the VM to accept SSH
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+
+    - name: Wait for first-boot setup to finish
+      ansible.builtin.command: cloud-init status --wait
+      changed_when: false
+      failed_when: false
+
+    - name: Install Docker
+      ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+
+    - name: Create app folder
+      ansible.builtin.file:
+        path: /opt/agripulse
+        state: directory
+
+    - name: Create the JWT secret (only once)
+      ansible.builtin.shell: echo "JWT_SECRET=$(openssl rand -hex 32)" > /opt/agripulse/.env
+      args:
+        creates: /opt/agripulse/.env
+
+    - name: Copy the compose file
+      ansible.builtin.template:
+        src: docker-compose.yml.j2
+        dest: /opt/agripulse/docker-compose.yml
+
+    - name: Pull images from Docker Hub
+      ansible.builtin.command: docker compose pull
+      args:
+        chdir: /opt/agripulse
+
+    - name: Start AgriPulse
+      ansible.builtin.command: docker compose up -d
+      args:
+        chdir: /opt/agripulse
