@@ -48,7 +48,6 @@ export default function CarbonCalculator() {
           {error}
         </Alert>
       )}
-
       <section className="carbon-report-summary" aria-label="Carbon estimate summary"><div className="carbon-report-total"><span className="eyebrow">ESTIMATED EMISSIONS</span><strong>{loading ? '...' : error ? 'Unavailable' : formatCo2e(estimate.totalCo2eKg)}</strong><p>From up to 200 recent resource records. An illustrative estimate, not a certified footprint.</p><Link to="/resources">Review source records <Info size={15} aria-hidden="true" /></Link></div><div className="carbon-report-context">{estimate.hasData && !error && <div className="emissions-donut" role="img" aria-label={`Total estimated emissions: ${formatCo2e(estimate.totalCo2eKg)}`} style={{background:`conic-gradient(${segments.join(',')})`}}><div><strong>{formatCo2e(estimate.totalCo2eKg)}</strong><span>Estimated</span></div></div>}<div><span>Contributing sources</span><strong>{loading ? '...' : error ? 'Unavailable' : countedRows.length}</strong></div><div><span>Resource records reviewed</span><strong>{loading ? '...' : error ? 'Unavailable' : selectedEntries.length}</strong></div><p>Record inputs in their matching units. AgriPulse applies the existing factor for each supported source.</p></div></section>
       <Alert tone="info" surface={theme}>
         These figures use unverified project defaults, retained for comparison with existing estimates. They are illustrative, not a certified footprint. Water and uncategorized inputs are excluded. </Alert>

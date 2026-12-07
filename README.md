@@ -12,6 +12,20 @@ The current UI combines an operational farm dashboard with an interactive authen
 See the [delivery notes](docs/DELIVERY.md) for implemented features, verification,
 and known limitations, and [video instructions](video/README.md) for Remotion rendering.
 
+## Features
+
+- Email/password auth plus optional Google sign-in (see below)
+- Farm management and farm profiles
+- Crop management
+- Resource tracking with monthly trend history
+- Analytics dashboard (hand-rolled SVG trend charts and sparklines)
+- Carbon footprint calculator
+- Notifications and account settings
+
+## Google sign-in (optional)
+
+Both the backend and frontend accept a `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID` pair to enable "Continue with Google". Create an OAuth client at the [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (Web application, with your frontend origin under "Authorized JavaScript origins") and set the same client ID on both sides via `.env` (Docker Compose) or `backend/.env` and `frontend/.env` (local dev). Leave both unset to keep the button disabled.
+
 ## Run the full app with Docker Compose (Windows PowerShell)
 
 MongoDB, the API, and the frontend run locally as a Compose stack. MongoDB data is kept in the `mongo-data` Docker volume.
