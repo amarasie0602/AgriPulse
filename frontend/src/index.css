@@ -1,4 +1,10 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
+@import './workspace.css';
+@import './reference.css';
+@import './crops.css';
+@import './reference-integration.css';
+@import './agripulse-workspace.css';
+@import './premium.css';
 
 /*
  * AgriPulse design tokens.
@@ -37,7 +43,7 @@
   --color-danger-text: #8a3418;
 
   /*
-   * App surface tokens — used only by the signed-in dashboard (DashboardShell,
+   * App surface tokens â€” used only by the signed-in dashboard (DashboardShell,
    * Dashboard, FarmProfile, ResourceTracking), never by the always-dark
    * Login/Register console. Light values below; dark values are defined in
    * the `[data-theme="dark"]` override further down this file. Reusing the
@@ -120,19 +126,6 @@
  */
 :root[data-theme='dark'] {
   color-scheme: dark;
-
-  --color-app-bg: var(--color-forest-950);
-  --color-app-surface: var(--color-forest-900);
-  --color-app-chip: var(--color-forest-800);
-  --color-app-border: var(--color-forest-700);
-  --color-app-ink: var(--color-bone-50);
-  --color-app-ink-soft: var(--color-moss-300);
-  --color-app-heading: var(--color-bone-50);
-  --color-app-link: var(--color-wheat-300);
-  --color-app-accent: var(--color-wheat-500);
-  --color-app-accent-contrast: var(--color-forest-950);
-  --color-app-danger-bg: rgb(244 63 94 / 0.14);
-  --color-app-danger-text: #fda4af;
 }
 
 @layer base {
@@ -143,7 +136,7 @@
 
   body {
     margin: 0;
-    /* Matches whichever screen is on top — the console sets its own full-bleed
+    /* Matches whichever screen is on top â€” the console sets its own full-bleed
        background regardless, this just avoids a mismatched flash at scroll bounds. */
     background-color: var(--color-app-bg);
     color: var(--color-app-ink);
