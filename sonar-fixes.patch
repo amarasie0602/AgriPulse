@@ -1,0 +1,140 @@
+diff --git a/backend/src/modules/auth/auth.service.ts b/backend/src/modules/auth/auth.service.ts
+index 2cda676..4d2dec6 100644
+--- a/backend/src/modules/auth/auth.service.ts
++++ b/backend/src/modules/auth/auth.service.ts
+@@ -26,7 +26,7 @@ export const authService = {
+   async register(input: RegisterInput): Promise<{ id: string }> {
+     const email = input.email.toLowerCase();
+
+-    const existing = await UserModel.findOne({ email }).lean();
++    const existing = await UserModel.findOne({ email: { $eq: email } }).lean();
+     if (existing) {
+       throw new ConflictError('An account with this email already exists.');
+     }
+@@ -44,7 +44,7 @@ export const authService = {
+
+   async login(input: LoginInput): Promise<LoginResult> {
+     const email = input.email.toLowerCase();
+-    const user = await UserModel.findOne({ email }).select('+passwordHash');
++    const user = await UserModel.findOne({ email: { $eq: email } }).select('+passwordHash');
+
+     // Same error for "no such user", "Google-only account" and "wrong password"
+     // so the API never reveals which emails are registered or how they signed up.
+@@ -85,7 +85,7 @@ export const authService = {
+     }
+
+     const email = payload.email.toLowerCase();
+-    let user = await UserModel.findOne({ email });
++    let user = await UserModel.findOne({ email: { $eq: email } });
+
+     if (!user) {
+       user = await UserModel.create({
+diff --git a/backend/src/modules/crops/crops.routes.ts b/backend/src/modules/crops/crops.routes.ts
+index 41244d5..41cfd3a 100644
+--- a/backend/src/modules/crops/crops.routes.ts
++++ b/backend/src/modules/crops/crops.routes.ts
+@@ -18,25 +18,25 @@ function dto(record: InstanceType<typeof CropModel>) {
+   return { ...fields, id: String(_id), farmId: String(fields.farmId) };
+ }
+ async function checkFarm(userId: string, input: CropInput) {
+-  const farm = await FarmModel.findOne({ _id: input.farmId, userId });
++  const farm = await FarmModel.findOne({ _id: { $eq: input.farmId }, userId: { $eq: userId } });
+   if (!farm) throw new NotFoundError('Select a farm from your own directory.');
+   if (input.areaHectares > farm.farmSizeHectares) throw new HttpError(400, 'Crop area cannot exceed the farm area.');
+ }
+ cropsRouter.get('/', async (req, res) => {
+-  res.json((await CropModel.find({ userId: req.auth!.sub }).sort({ harvestDate: 1 })).map(dto));
++  res.json((await CropModel.find({ userId: { $eq: req.auth!.sub } }).sort({ harvestDate: 1 })).map(dto));
+ });
+ cropsRouter.post('/', validateBody(cropSchema), async (req, res) => {
+   await checkFarm(req.auth!.sub, req.body);
+   res.status(201).json(dto(await CropModel.create({ ...req.body, userId: req.auth!.sub })));
+ });
+ cropsRouter.get<{ id: string }>('/:id', async (req, res) => {
+-  const crop = await CropModel.findOne({ _id: id(req.params.id), userId: req.auth!.sub });
++  const crop = await CropModel.findOne({ _id: { $eq: id(req.params.id) }, userId: { $eq: req.auth!.sub } });
+   if (!crop) throw new NotFoundError('Crop not found.');
+   res.json(dto(crop));
+ });
+ // Full replacement keeps cross-field dates and area validation consistent on edits.
+ cropsRouter.put<{ id: string }>('/:id', validateBody(cropSchema), async (req, res) => {
+-  const crop = await CropModel.findOne({ _id: id(req.params.id), userId: req.auth!.sub });
++  const crop = await CropModel.findOne({ _id: { $eq: id(req.params.id) }, userId: { $eq: req.auth!.sub } });
+   if (!crop) throw new NotFoundError('Crop not found.');
+   await checkFarm(req.auth!.sub, req.body);
+   if (String(crop.farmId) !== req.body.farmId && await ResourceEntryModel.exists({ cropId: crop._id, userId: req.auth!.sub })) throw new HttpError(409, 'Reassign this crop’s resource records before moving it to another farm.');
+@@ -44,8 +44,8 @@ cropsRouter.put<{ id: string }>('/:id', validateBody(cropSchema), async (req, re
+   res.json(dto(await crop.save()));
+ });
+ cropsRouter.delete<{ id: string }>('/:id', async (req, res) => {
+-  if (await ResourceEntryModel.exists({ cropId: id(req.params.id), userId: req.auth!.sub })) throw new HttpError(409, 'Reassign or delete this crop’s resource records before deleting the crop.');
+-  const crop = await CropModel.findOneAndDelete({ _id: id(req.params.id), userId: req.auth!.sub });
++  if (await ResourceEntryModel.exists({ cropId: { $eq: id(req.params.id) }, userId: { $eq: req.auth!.sub } })) throw new HttpError(409, 'Reassign or delete this crop’s resource records before deleting the crop.');
++  const crop = await CropModel.findOneAndDelete({ _id: { $eq: id(req.params.id) }, userId: { $eq: req.auth!.sub } });
+   if (!crop) throw new NotFoundError('Crop not found.');
+   res.status(204).end();
+ });
+diff --git a/backend/src/modules/farms/farms.service.ts b/backend/src/modules/farms/farms.service.ts
+index 3503919..b021311 100644
+--- a/backend/src/modules/farms/farms.service.ts
++++ b/backend/src/modules/farms/farms.service.ts
+@@ -29,7 +29,7 @@ export const farmsService = {
+   },
+   async get(userId: string, id: string) {
+     validateId(id);
+-    const farm = await FarmModel.findOne({ _id: id, userId });
++    const farm = await FarmModel.findOne({ _id: { $eq: id }, userId: { $eq: userId } });
+     if (!farm) throw new NotFoundError('This farm was not found.');
+     return toDto(farm);
+   },
+@@ -38,16 +38,16 @@ export const farmsService = {
+   },
+   async update(userId: string, id: string, input: UpdateFarmInput) {
+     validateId(id);
+-    const farm = await FarmModel.findOneAndUpdate({ _id: id, userId }, { $set: input }, { returnDocument: 'after', runValidators: true });
++    const farm = await FarmModel.findOneAndUpdate({ _id: { $eq: id }, userId: { $eq: userId } }, { $set: input }, { returnDocument: 'after', runValidators: true });
+     if (!farm) throw new NotFoundError('This farm was not found.');
+     return toDto(farm);
+   },
+   async remove(userId: string, id: string) {
+     validateId(id);
+-    if (await CropModel.exists({ farmId: id, userId })) {
++    if (await CropModel.exists({ farmId: { $eq: id }, userId: { $eq: userId } })) {
+       throw new HttpError(409, 'Move or delete this farm’s crop records before deleting the farm.');
+     }
+-    if (await ResourceEntryModel.exists({ farmId: id, userId })) throw new HttpError(409, 'Reassign or delete this farm’s resource records before deleting the farm.');
+-    const farm = await FarmModel.findOneAndDelete({ _id: id, userId });
++    if (await ResourceEntryModel.exists({ farmId: { $eq: id }, userId: { $eq: userId } })) throw new HttpError(409, 'Reassign or delete this farm’s resource records before deleting the farm.');
++    const farm = await FarmModel.findOneAndDelete({ _id: { $eq: id }, userId: { $eq: userId } });
+     if (!farm) throw new NotFoundError('This farm was not found.');
+   },
+diff --git a/backend/src/modules/resources/resources.service.ts b/backend/src/modules/resources/resources.service.ts
+index 82b6ec5..99eabee 100644
+--- a/backend/src/modules/resources/resources.service.ts
++++ b/backend/src/modules/resources/resources.service.ts
+@@ -25,13 +25,13 @@ function toDto(entry: ResourceEntryDoc): ResourceEntryDto {
+
+ async function validateParents(userId: string, farmId: string | null, cropId: string | null) {
+   if (cropId && !farmId) throw new HttpError(400, 'Select a farm before assigning a crop.');
+-  if (farmId && !await FarmModel.exists({ _id: farmId, userId })) throw new NotFoundError('Select a farm from your own directory.');
+-  if (cropId && !await CropModel.exists({ _id: cropId, farmId, userId })) throw new NotFoundError('Select a crop belonging to this farm and your account.');
++  if (farmId && !await FarmModel.exists({ _id: { $eq: farmId }, userId: { $eq: userId } })) throw new NotFoundError('Select a farm from your own directory.');
++  if (cropId && !await CropModel.exists({ _id: { $eq: cropId }, farmId: { $eq: farmId }, userId: { $eq: userId } })) throw new NotFoundError('Select a crop belonging to this farm and your account.');
+ }
+
+ export const resourcesService = {
+   async update(userId: string, entryId: string, input: CreateResourceEntryInput): Promise<ResourceEntryDto> {
+-    const entry = Types.ObjectId.isValid(entryId) ? await ResourceEntryModel.findOne({ _id: entryId, userId }) : null;
++    const entry = Types.ObjectId.isValid(entryId) ? await ResourceEntryModel.findOne({ _id: { $eq: entryId }, userId: { $eq: userId } }) : null;
+     if (!entry) throw new NotFoundError('This entry no longer exists.');
+     const farmId = input.farmId === undefined ? (entry.farmId ? String(entry.farmId) : null) : input.farmId;
+     const cropId = input.cropId === undefined ? (entry.cropId ? String(entry.cropId) : null) : input.cropId;
+@@ -55,7 +55,7 @@ export const resourcesService = {
+   },
+
+   async list(userId: string): Promise<ResourceEntryDto[]> {
+-    const entries = await ResourceEntryModel.find({ userId }).sort({ date: -1 }).limit(LIST_LIMIT);
++    const entries = await ResourceEntryModel.find({ userId: { $eq: userId } }).sort({ date: -1 }).limit(LIST_LIMIT);
+     return entries.map(toDto);
+   },
+ 
